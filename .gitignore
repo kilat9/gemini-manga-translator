@@ -1,0 +1,16 @@
+# Ignore API Keys and Configs
+config.js
+
+# Ignore downloaded test files and manga pages
+/Manga/
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# Ignore Mac system files
+.DS_Store
+
+# Ignore zipped extension builds
+*.zip
+*.crx
