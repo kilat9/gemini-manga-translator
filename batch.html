@@ -1,44 +1,124 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="UTF-8">
   <title>Manga Batch Translator Pro</title>
   <style>
-    body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; padding-top: 30px; }
-    .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 550px; }
-    h2 { margin: 0 0 20px 0; color: #333; text-align: center; }
-    .input-group { margin-bottom: 15px; }
-    label { font-size: 13px; font-weight: bold; display: block; color: #555; margin-bottom: 5px; }
-    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
-    button { width: 100%; padding: 12px; margin-top: 20px; background: #4285f4; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; }
-    button:disabled { background: #ccc; }
-    
+    body {
+      background-color: #f8f9fa;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: center;
+      padding-top: 30px;
+    }
+
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      width: 550px;
+    }
+
+    h2 {
+      margin: 0 0 20px 0;
+      color: #333;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: bold;
+      display: block;
+      color: #555;
+      margin-bottom: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row>div {
+      flex: 1;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 20px;
+      background: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      background: #ccc;
+    }
+
     /* Progress Bar Styling */
-    #progressContainer { margin-top: 20px; }
-    .progress-track { width: 100%; background: #e0e0e0; border-radius: 10px; height: 10px; overflow: hidden; margin-top: 5px; }
-    #progressBar { width: 0%; height: 100%; background: #4285f4; transition: width 0.3s; }
-    
-    #status { 
-  margin-top: 20px; 
-  font-size: 13px; 
-  color: #444; 
-  max-height: 250px; /* Fixed height for log area */
-  overflow-y: auto; /* Enables the scrollbar */
-  background: #f1f3f4; 
-  padding: 10px; 
-  border-radius: 5px; 
-  line-height: 1.6; 
-  white-space: pre-wrap; /* Preserves line breaks */
-}
+    #progressContainer {
+      margin-top: 20px;
+    }
+
+    .progress-track {
+      width: 100%;
+      background: #e0e0e0;
+      border-radius: 10px;
+      height: 10px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    #progressBar {
+      width: 0%;
+      height: 100%;
+      background: #4285f4;
+      transition: width 0.3s;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #444;
+      max-height: 250px;
+      /* Fixed height for log area */
+      overflow-y: auto;
+      /* Enables the scrollbar */
+      background: #f1f3f4;
+      padding: 10px;
+      border-radius: 5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      /* Preserves line breaks */
+    }
   </style>
 </head>
+
 <body>
   <div class="container">
     <h2>📚 Manga Translator Pro</h2>
-    
+
     <div class="input-group">
+      <label>Save to Folder:</label>
+      <input type="text" id="folderName" value="Manga Translations" placeholder="e.g., Shadows House">
       <label>Series/Chapter Name:</label>
       <input type="text" id="chapterName" placeholder="e.g., ShadowsHouse_Ch1">
     </div>
@@ -47,24 +127,27 @@
       <label>Base Folder URL:</label>
       <input type="text" id="baseUrl" placeholder="https://rcdn.kyut.dev/.../">
     </div>
-    
+
     <div class="row">
       <div style="display: flex; gap: 15px; align-items: flex-end; margin-bottom: 20px;">
-  <div>
-    <label>Start Page:</label>
-<input type="number" id="startPage" value="1" min="1">
+        <div>
+          <label>Start Page:</label>
+          <input type="number" id="startPage" value="1" min="1">
 
-<label>End Page:</label>
-<input type="number" id="endPage" placeholder="Auto-detect or type...">
-  </div>
-  <div>
-    <button id="autoDetectBtn" style="padding: 9px 15px; cursor: pointer; border: none; border-radius: 4px; background: #ea4335; color: white; font-weight: bold;">
-      🔍 Auto-Detect
-    </button>
-    <button id="clearCacheBtn" style="background: #ea4335; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">🗑️ Clear Cache</button>
-  </div>
-  
-</div>
+          <label>End Page:</label>
+          <input type="number" id="endPage" placeholder="Auto-detect or type...">
+        </div>
+        <div>
+          <button id="autoDetectBtn"
+            style="padding: 9px 15px; cursor: pointer; border: none; border-radius: 4px; background: #ea4335; color: white; font-weight: bold;">
+            🔍 Auto-Detect
+          </button>
+          <button id="clearCacheBtn"
+            style="background: #ea4335; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">🗑️
+            Clear Cache</button>
+        </div>
+
+      </div>
       <div class="input-group">
         <label>Extension:</label>
         <input type="text" id="ext" value=".jpg">
@@ -74,18 +157,20 @@
     <button id="startBatchBtn">🚀 Start High-Speed Translation</button>
 
     <div id="progressContainer" style="display: none; margin: 20px 0;">
-  <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-    <span style="font-size: 14px; font-weight: bold; color: #555;">Processing...</span>
-    <span id="percentText" style="font-size: 14px; font-weight: bold; color: #4285f4;">0%</span>
-  </div>
-  <div style="width: 100%; background-color: #e0e0e0; border-radius: 10px; height: 12px; overflow: hidden;">
-    <div id="progressBar" style="width: 0%; height: 100%; background-color: #4285f4; transition: width 0.3s ease;"></div>
-  </div>
-</div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+        <span style="font-size: 14px; font-weight: bold; color: #555;">Processing...</span>
+        <span id="percentText" style="font-size: 14px; font-weight: bold; color: #4285f4;">0%</span>
+      </div>
+      <div style="width: 100%; background-color: #e0e0e0; border-radius: 10px; height: 12px; overflow: hidden;">
+        <div id="progressBar" style="width: 0%; height: 100%; background-color: #4285f4; transition: width 0.3s ease;">
+        </div>
+      </div>
+    </div>
 
-<div id="status"></div>
+    <div id="status"></div>
   </div>
 
   <script src="batch.js"></script>
 </body>
+
 </html>
