@@ -1,0 +1,31 @@
+.gemini-translate-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 99999;
+  background-color: #4285f4;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.manga-overlay-text {
+  position: absolute;
+  background-color: white; /* Covers the original text */
+  color: black;
+  border-radius: 50%; /* Makes it look slightly bubble-like */
+  padding: 5px;
+  font-family: "Comic Sans MS", "Anime Ace", sans-serif; /* Standard manga font */
+  font-size: 14px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99998;
+  box-shadow: 0px 0px 5px rgba(0,0,0,0.5);
+  box-sizing: border-box;
+  overflow: hidden;
+}
