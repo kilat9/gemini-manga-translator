@@ -206,10 +206,13 @@ document.getElementById('startBatchBtn').addEventListener('click', async () => {
 // --- TIGHT & BOLD LAYOUT ENGINE (No Changes Needed Here) ---
 function saveFinalReader(results, name, folder) {
   let htmlBody = "";
+  
+  // The invisible handles we inject into every bubble
+  const resizers = `<div class="resizer nw"></div><div class="resizer n"></div><div class="resizer ne"></div><div class="resizer e"></div><div class="resizer se"></div><div class="resizer s"></div><div class="resizer sw"></div><div class="resizer w"></div>`;
 
   results.forEach(res => {
     htmlBody += `<div class="page-container"><img class="manga-img" src="${res.url}">`;
-
+    
     if (res.success && Array.isArray(res.data)) {
       const cleanData = res.data.filter((item, index) => {
         if (!item || !item.box || item.box.length < 4) return false;
@@ -220,7 +223,6 @@ function saveFinalReader(results, name, folder) {
           const intersectY = Math.max(0, Math.min(y2, oy2) - Math.max(y1, oy1));
           const overlapArea = intersectX * intersectY;
           const myArea = (x2 - x1) * (y2 - y1);
-
           if (myArea > 0 && (overlapArea / myArea) > 0.6) {
             if (item.type === other.type || (item.type === 'bubble' && other.type === 'floating')) {
               const myText = item.englishTranslation || item.translation || item.text || "";
@@ -238,42 +240,29 @@ function saveFinalReader(results, name, folder) {
         let top = ymin / 10; let left = xmin / 10;
 
         const translatedText = item.englishTranslation || item.translation || item.text || item.english || "⚠️ Missed";
-
+        
         let isVertical = item.type === 'vertical' || (item.type !== 'bubble' && h > w * 2.5 && (left < 6 || left + w > 94));
-        let isTitle = item.type === 'title' || (!isVertical && item.type !== 'bubble' && (w > 35 || h > 35));
+        let isTitle = item.type === 'title' || (!isVertical && item.type !== 'bubble' && (w > 35 || h > 35)); 
         const isSFX = item.type === 'sfx' || (!isVertical && item.type !== 'bubble' && translatedText.length < 8);
         const isEdge = (left < 10 || left + w > 90) && item.type !== 'bubble' && !isTitle && !isVertical && w < 15;
 
         let padY = 1; let padX = 1.5;
         h += padY * 2; w += padX * 2; top -= padY; left -= padX;
 
-        if (isVertical) {
-          w += Math.max(3, w * 0.4); left -= Math.max(1.5, w * 0.2);
-        } else if (isEdge) {
-          w = Math.max(12, Math.min(w, 22));
-          if (left > 50) left = 98 - w;
-          if (left <= 50) left = 2;
-        } else if (item.type === 'bubble') {
-          if (h > w * 1.1) {
-            let targetWidth = Math.max(w, h * 0.85);
-            let diff = targetWidth - w;
-            diff = Math.min(diff, 4);
-            w += diff; left -= (diff / 2);
-          }
+        if (isVertical) { w += Math.max(3, w * 0.4); left -= Math.max(1.5, w * 0.2); } 
+        else if (isEdge) { w = Math.max(12, Math.min(w, 22)); if (left > 50) left = 98 - w; if (left <= 50) left = 2; } 
+        else if (item.type === 'bubble') {
+          if (h > w * 1.1) { let diff = Math.min(Math.max(w, h * 0.85) - w, 4); w += diff; left -= (diff / 2); }
         } else if (isTitle || item.type === 'floating') {
-          if (h > w * 1.2) {
-            let targetWidth = Math.max(w + 8, h * 0.80);
-            let diff = targetWidth - w;
-            w = targetWidth; left -= (diff / 2);
-          }
+          if (h > w * 1.2) { let targetWidth = Math.max(w + 8, h * 0.80); w = targetWidth; left -= ((targetWidth - w) / 2); }
         }
 
         if (w < 4) { w = 6; left -= 1; }
         if (h < 3) { h = 4; top -= 1; }
 
-        let fontSize = Math.max(11, Math.min(20, w * 1.5));
-        if (translatedText.length > 35) fontSize = Math.max(10, Math.min(14, w * 1.3));
-        if (isTitle) fontSize = Math.max(14, Math.min(24, w * 1.1));
+        let fontSize = Math.max(11, Math.min(20, w * 1.5)); 
+        if (translatedText.length > 35) fontSize = Math.max(10, Math.min(14, w * 1.3)); 
+        if (isTitle) fontSize = Math.max(14, Math.min(24, w * 1.1)); 
         if (isVertical) fontSize = Math.max(12, Math.min(16, w * 1.5));
 
         let typeClass = 'type-bubble main-t';
@@ -283,39 +272,45 @@ function saveFinalReader(results, name, folder) {
         else if (isEdge) typeClass = 'type-edge';
         else if (item.type === 'floating') typeClass = 'type-float main-t';
 
-        htmlBody += `<div class="overlay ${typeClass}" style="top:${top}%; left:${left}%; width:${w}%; height:${h}%; font-size:${fontSize}px;">` +
-          `<div class="eraser"></div><div class="content"><span>${translatedText}</span></div></div>`;
+        const fontMap = {
+          'regular': "'Comic Neue', cursive",
+          'bold': "'Bangers', cursive",
+          'handwritten': "'Caveat', cursive",
+          'serif': "'Crimson Text', serif"
+        };
+        const activeFont = fontMap[item.fontStyle] || fontMap['regular'];
+
+        htmlBody += `<div class="overlay ${typeClass}" style="top:${top}%; left:${left}%; width:${w}%; height:${h}%; font-size:${fontSize}px; font-family:${activeFont};">` +
+          resizers + `<div class="eraser"></div><div class="content"><span>${translatedText}</span></div></div>`;
       });
     }
     htmlBody += `</div>`;
   });
 
   const finalHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${name}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@700&family=Comic+Neue:wght@700&family=Crimson+Text:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
     <style>
-      body { background: #121212; text-align: center; margin: 0; padding: 75px 20px 140px 20px; font-family: 'Comic Neue', cursive, sans-serif; overflow-x: hidden; }
+      body { background: #121212; text-align: center; margin: 0; padding: 75px 20px 140px 20px; font-family: 'Comic Neue', cursive; overflow-x: hidden; }
       #controls { position: fixed; top: 0; left: 0; right: 0; background: #222; padding: 12px; z-index: 9999; display: flex; justify-content: center; gap: 15px; color: white; border-bottom: 2px solid #4285f4; font-family: 'Segoe UI', sans-serif; }
       button { padding: 8px 15px; cursor: pointer; border-radius: 4px; border: none; font-weight: bold; background: #444; color: white; transition: 0.2s; }
       button:hover { filter: brightness(1.2); }
       button.on { background: #34a853; }
       #bt3 { background: #fbbc05; color: black; }
 
-      /* Manga and Overlays */
       .page-container { position: relative; display: block; margin: 0 auto 40px; max-width: 850px; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-      .manga-img { display: block; width: 100%; height: auto; margin: 0; padding: 0; user-select: none; }
+      .manga-img { display: block; width: 100%; height: auto; margin: 0; padding: 0; user-select: none; pointer-events: none; }
       
       .overlay { position: absolute; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s; }
-      .content { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; line-height: 1.1; color: black; width: 100%; height: 100%; }
+      .content { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; line-height: 1.1; color: black; width: 100%; height: 100%; pointer-events: none; }
       .content span { max-width: 95%; max-height: 95%; word-wrap: break-word; overflow-y: auto; padding: 2px; }
       .content span::-webkit-scrollbar { display: none; }
 
-      .eraser { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; background: #fff; }
+      .eraser { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; background: #fff; pointer-events: none; }
       .type-bubble .eraser { border-radius: 50%; box-shadow: 0 0 4px 2px #fff; }
       .type-float .eraser { border-radius: 8px; box-shadow: 0 0 4px 2px #fff; }
       .type-float .content span { background: transparent; padding: 0; }
       .type-sfx .eraser, .type-edge .eraser, .type-title .eraser, .type-vertical .eraser { display: none; } 
 
-      /* Specific Type Styling */
       .type-vertical { opacity: 0; z-index: 100; }
       .type-vertical .content { height: 100%; width: 100%; color: white; background: rgba(0,0,0,0.85); border-radius: 6px; border: 1px solid #555; }
       .type-title { opacity: 0; z-index: 100; }
@@ -334,10 +329,24 @@ function saveFinalReader(results, name, folder) {
       body.h-mode .main-t:hover, body.h-mode .main-t.edit-active { opacity: 1; }
       body.hide-all .overlay { display: none !important; }
 
-      /* --- VISUAL TOOLBOX EDITOR --- */
-      body.edit-mode .overlay { cursor: pointer; outline: 2px dashed rgba(66,133,244,0.4); pointer-events: auto !important; opacity: 1 !important; }
+      /* Visual Toolbox & Resizer Handles */
+      body.edit-mode .overlay { cursor: grab; outline: 2px dashed rgba(66,133,244,0.4); pointer-events: auto !important; opacity: 1 !important; }
+      body.edit-mode .overlay:active { cursor: grabbing; }
       body.edit-mode .overlay.edit-active { outline: 3px solid #4285f4; box-shadow: 0 0 15px rgba(66,133,244,0.8); z-index: 9999 !important; background: rgba(66,133,244,0.15); }
+      body.edit-mode .page-container { cursor: crosshair; }
       
+      .resizer { position: absolute; width: 12px; height: 12px; background: white; border: 2px solid #4285f4; border-radius: 50%; display: none; z-index: 10; }
+      body.edit-mode .overlay.edit-active .resizer { display: block; }
+      
+      .resizer.nw { top: -6px; left: -6px; cursor: nwse-resize; }
+      .resizer.n  { top: -6px; left: calc(50% - 6px); cursor: ns-resize; }
+      .resizer.ne { top: -6px; right: -6px; cursor: nesw-resize; }
+      .resizer.e  { top: calc(50% - 6px); right: -6px; cursor: ew-resize; }
+      .resizer.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+      .resizer.s  { bottom: -6px; left: calc(50% - 6px); cursor: ns-resize; }
+      .resizer.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+      .resizer.w  { top: calc(50% - 6px); left: -6px; cursor: ew-resize; }
+
       #editToolbox {
         position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%);
         background: #1e1e1e; border: 2px solid #4285f4; border-radius: 12px;
@@ -350,11 +359,10 @@ function saveFinalReader(results, name, folder) {
       .tb-btn { background: #333; border: 1px solid #555; color: white; width: 32px; height: 32px; border-radius: 6px; font-weight: bold; font-size: 15px; display: flex; align-items: center; justify-content: center; padding: 0; }
       .tb-btn:hover { background: #4285f4; border-color: #4285f4; }
       .tb-btn:active { transform: scale(0.95); }
-      
-      /* New Content Inputs */
       .tb-input { background: #333; border: 1px solid #555; color: white; border-radius: 4px; padding: 6px; font-family: inherit; font-size: 13px; outline: none; }
       .tb-input:focus { border-color: #4285f4; }
       .tb-color { padding: 0; height: 30px; width: 34px; cursor: pointer; border: 1px solid #555; border-radius: 4px; background: #333; }
+      .tb-hint { flex-basis: 100%; text-align: center; color: #888; font-size: 11px; margin-top: 2px; font-weight: bold; }
     </style>
   </head>
   <body>
@@ -362,18 +370,18 @@ function saveFinalReader(results, name, folder) {
       <strong>${name}</strong>
       <button id="bt1" onclick="t1()">👁 Toggle All</button>
       <button id="bt2" onclick="t2()">🖱 Hover Mode</button>
-      <button id="btEdit" onclick="toggleEditMode()">🔧 Edit Mode</button>
+      <button id="btEdit" onclick="toggleEditMode()" title="Double-click to add. Drag handles to resize!">🔧 Edit Mode</button>
       <button id="bt3" onclick="saveEdits()">💾 Save Layout</button>
     </div>
 
     <div id="editToolbox">
       <div class="tb-group">
         <span class="tb-label">Text</span>
-        <textarea id="tbText" class="tb-input" style="width: 220px; height: 18px; resize: none;"></textarea>
+        <textarea id="tbText" class="tb-input" style="width: 180px; height: 18px; resize: none;"></textarea>
       </div>
       <div class="tb-group">
         <span class="tb-label">Type</span>
-        <select id="tbType" class="tb-input" style="width: 100px;">
+        <select id="tbType" class="tb-input" style="width: 90px;">
           <option value="type-bubble">Bubble</option>
           <option value="type-float">Floating</option>
           <option value="type-vertical">Vertical</option>
@@ -383,30 +391,33 @@ function saveFinalReader(results, name, folder) {
         </select>
       </div>
       <div class="tb-group">
+        <span class="tb-label">Font</span>
+        <select id="tbFont" class="tb-input" style="width: 90px;">
+          <option value="'Comic Neue', cursive">Regular</option>
+          <option value="'Bangers', cursive">Impact</option>
+          <option value="'Caveat', cursive">Handwritten</option>
+          <option value="'Crimson Text', serif">Serif</option>
+        </select>
+      </div>
+      <div class="tb-group">
         <span class="tb-label">Color</span>
         <input type="color" id="tbColor" class="tb-color" value="#000000">
       </div>
-      <button class="tb-btn" style="background:#ea4335; border-color:#ea4335; margin-left: auto;" onclick="closeToolbox()">✖</button>
+      
+      <div style="margin-left: auto; display: flex; gap: 8px;">
+        <button class="tb-btn" style="background:#ea4335; border-color:#ea4335;" onclick="deleteActiveBubble()" title="Delete Bubble">🗑️</button>
+        <button class="tb-btn" style="background:#555; border-color:#555;" onclick="closeToolbox()" title="Close Toolbox">✖</button>
+      </div>
 
-      <div style="flex-basis: 100%; height: 0;"></div> <div class="tb-group">
-        <span class="tb-label">Move</span>
-        <button class="tb-btn" onclick="mod('top', -0.5)">↑</button>
-        <button class="tb-btn" onclick="mod('top', 0.5)">↓</button>
-        <button class="tb-btn" onclick="mod('left', -0.5)">←</button>
-        <button class="tb-btn" onclick="mod('left', 0.5)">→</button>
-      </div>
-      <div class="tb-group">
-        <span class="tb-label">Size</span>
-        <button class="tb-btn" onclick="mod('height', -0.5)">↕-</button>
-        <button class="tb-btn" onclick="mod('height', 0.5)">↕+</button>
-        <button class="tb-btn" onclick="mod('width', -0.5)">↔-</button>
-        <button class="tb-btn" onclick="mod('width', 0.5)">↔+</button>
-      </div>
+      <div style="flex-basis: 100%; height: 0;"></div> 
+      
       <div class="tb-group" style="border-right: none;">
-        <span class="tb-label">Font</span>
+        <span class="tb-label">Font Size</span>
         <button class="tb-btn" onclick="mod('fontSize', -0.5)">A-</button>
         <button class="tb-btn" onclick="mod('fontSize', 0.5)">A+</button>
       </div>
+      
+      <div class="tb-hint">💡 Pro Tip: Grab the blue corner points to resize, drag the center to move, press 'Delete' to erase!</div>
     </div>
 
     ${htmlBody}
@@ -415,15 +426,21 @@ function saveFinalReader(results, name, folder) {
       function t1(){ document.body.classList.toggle('hide-all'); document.getElementById('bt1').classList.toggle('on'); }
       function t2(){ document.body.classList.toggle('h-mode'); document.getElementById('bt2').classList.toggle('on'); }
       
-      // --- VISUAL EDITOR LOGIC ---
       let editMode = false;
       let activeEl = null;
       const toolbox = document.getElementById('editToolbox');
       
-      // Inputs
+      // Drag & Resize State Variables
+      let isDragging = false;
+      let isResizing = false;
+      let resizeDir = '';
+      let dragStartX, dragStartY, initialTop, initialLeft, initialWidth, initialHeight, activeContainer;
+      let hasDragged = false; 
+
       const tbText = document.getElementById('tbText');
       const tbType = document.getElementById('tbType');
       const tbColor = document.getElementById('tbColor');
+      const tbFont = document.getElementById('tbFont');
 
       function toggleEditMode() {
         editMode = !editMode;
@@ -433,38 +450,150 @@ function saveFinalReader(results, name, folder) {
       }
 
       function closeToolbox() {
-        if(activeEl) activeEl.classList.remove('edit-active');
+        if(activeEl) {
+            activeEl.classList.remove('edit-active');
+            activeEl.style.transition = ''; 
+        }
         activeEl = null;
         toolbox.style.display = 'none';
       }
 
-      // 1. Select a box and populate tools
-      document.querySelectorAll('.overlay').forEach(el => {
-        el.addEventListener('click', (e) => {
+      function deleteActiveBubble() {
+        if (activeEl) {
+          activeEl.remove();
+          closeToolbox();
+        }
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (!editMode || !activeEl) return;
+        if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+        if (e.key === 'Delete') {
+          deleteActiveBubble();
+        }
+      });
+
+      function selectAndBindDrag(el) {
+        el.addEventListener('mousedown', (e) => {
           if(!editMode) return;
+          e.preventDefault(); 
           e.stopPropagation();
-          if(activeEl) activeEl.classList.remove('edit-active');
-          activeEl = el;
-          activeEl.classList.add('edit-active');
-          
-          // Populate Text
-          const spanEl = activeEl.querySelector('.content span');
-          tbText.value = spanEl.innerText;
-          
-          // Populate Type Dropdown
-          const types = ['type-bubble', 'type-float', 'type-vertical', 'type-title', 'type-edge', 'type-sfx'];
-          const currentType = types.find(t => activeEl.classList.contains(t)) || 'type-bubble';
-          tbType.value = currentType;
 
-          // Populate Color Picker (Convert RGB to Hex if needed, or default)
-          const rgbColor = spanEl.style.color || window.getComputedStyle(spanEl).color;
-          tbColor.value = rgbToHex(rgbColor) || '#000000';
+          if(activeEl !== el) {
+            if(activeEl) activeEl.classList.remove('edit-active');
+            activeEl = el;
+            activeEl.classList.add('edit-active');
+            
+            const spanEl = activeEl.querySelector('.content span');
+            tbText.value = spanEl.innerText;
+            const types = ['type-bubble', 'type-float', 'type-vertical', 'type-title', 'type-edge', 'type-sfx'];
+            tbType.value = types.find(t => activeEl.classList.contains(t)) || 'type-bubble';
+            const rgbColor = spanEl.style.color || window.getComputedStyle(spanEl).color;
+            tbColor.value = rgbToHex(rgbColor) || '#000000';
+            tbFont.value = (activeEl.style.fontFamily || "'Comic Neue', cursive").replace(/"/g, "'");
 
-          toolbox.style.display = 'flex'; 
+            toolbox.style.display = 'flex'; 
+          }
+
+          hasDragged = false;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          initialLeft = parseFloat(activeEl.style.left) || 0;
+          initialTop = parseFloat(activeEl.style.top) || 0;
+          initialWidth = parseFloat(activeEl.style.width) || 0;
+          initialHeight = parseFloat(activeEl.style.height) || 0;
+          activeContainer = activeEl.closest('.page-container');
+          
+          activeEl.style.transition = 'none';
+
+          // Check if we clicked a handle or the box body
+          if (e.target.classList.contains('resizer')) {
+            isResizing = true;
+            resizeDir = e.target.classList[1]; // grabs 'nw', 'se', etc.
+          } else {
+            isDragging = true;
+          }
+        });
+      }
+
+      document.querySelectorAll('.overlay').forEach(selectAndBindDrag);
+
+      document.addEventListener('mousemove', (e) => {
+        if(!activeEl || !activeContainer) return;
+        if(!isDragging && !isResizing) return;
+        
+        hasDragged = true;
+
+        const deltaX = e.clientX - dragStartX;
+        const deltaY = e.clientY - dragStartY;
+
+        const rect = activeContainer.getBoundingClientRect();
+        const percentX = (deltaX / rect.width) * 100;
+        const percentY = (deltaY / rect.height) * 100;
+
+        if (isResizing) {
+          let newLeft = initialLeft, newTop = initialTop;
+          let newWidth = initialWidth, newHeight = initialHeight;
+
+          if (resizeDir.includes('w')) { newLeft += percentX; newWidth -= percentX; }
+          if (resizeDir.includes('e')) { newWidth += percentX; }
+          if (resizeDir.includes('n')) { newTop += percentY; newHeight -= percentY; }
+          if (resizeDir.includes('s')) { newHeight += percentY; }
+
+          // Prevent boxes from collapsing inside out
+          if (newWidth > 1) {
+            activeEl.style.left = newLeft + '%';
+            activeEl.style.width = newWidth + '%';
+          }
+          if (newHeight > 1) {
+            activeEl.style.top = newTop + '%';
+            activeEl.style.height = newHeight + '%';
+          }
+        } else if (isDragging) {
+          activeEl.style.left = (initialLeft + percentX) + '%';
+          activeEl.style.top = (initialTop + percentY) + '%';
+        }
+      });
+
+      document.addEventListener('mouseup', () => {
+        if((isDragging || isResizing) && activeEl) {
+          isDragging = false;
+          isResizing = false;
+          activeEl.style.transition = 'opacity 0.2s';
+        }
+      });
+
+      document.querySelectorAll('.page-container').forEach(container => {
+        container.addEventListener('dblclick', (e) => {
+          if(!editMode) return;
+          if(e.target.closest('.overlay')) return;
+
+          const rect = container.getBoundingClientRect();
+          const x = ((e.clientX - rect.left) / rect.width) * 100;
+          const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+          const newBubble = document.createElement('div');
+          newBubble.className = 'overlay type-bubble main-t';
+          newBubble.style.top = (y - 3) + '%';
+          newBubble.style.left = (x - 8) + '%';
+          newBubble.style.width = '16%';
+          newBubble.style.height = '6%';
+          newBubble.style.fontSize = '16px';
+          newBubble.style.fontFamily = "'Comic Neue', cursive";
+          
+          const resizersHTML = \`<div class="resizer nw"></div><div class="resizer n"></div><div class="resizer ne"></div><div class="resizer e"></div><div class="resizer se"></div><div class="resizer s"></div><div class="resizer sw"></div><div class="resizer w"></div>\`;
+          
+          newBubble.innerHTML = resizersHTML + '<div class="eraser"></div><div class="content"><span style="color: #000000;">New Text</span></div>';
+          
+          container.appendChild(newBubble);
+          selectAndBindDrag(newBubble);
+          
+          const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+          newBubble.dispatchEvent(event);
+          document.dispatchEvent(new MouseEvent('mouseup')); 
         });
       });
 
-      // Utility: Convert rgb(0,0,0) to #000000 for the color picker
       function rgbToHex(rgb) {
         let a = rgb.split("(")[1]?.split(")")[0].split(",");
         if(!a) return '#000000';
@@ -474,7 +603,6 @@ function saveFinalReader(results, name, folder) {
         }).join("");
       }
 
-      // 2. Real-time Listeners for Inputs
       tbText.addEventListener('input', (e) => {
         if(activeEl) activeEl.querySelector('.content span').innerText = e.target.value;
       });
@@ -484,7 +612,6 @@ function saveFinalReader(results, name, folder) {
         const types = ['type-bubble', 'type-float', 'type-vertical', 'type-title', 'type-edge', 'type-sfx'];
         activeEl.classList.remove(...types, 'main-t');
         activeEl.classList.add(e.target.value);
-        // Ensure standard text hides properly in hover mode
         if(['type-bubble', 'type-float'].includes(e.target.value)) activeEl.classList.add('main-t');
       });
 
@@ -492,35 +619,70 @@ function saveFinalReader(results, name, folder) {
         if(activeEl) activeEl.querySelector('.content span').style.color = e.target.value;
       });
 
-      // Deselect if clicking the background
+      tbFont.addEventListener('change', (e) => {
+        if(activeEl) activeEl.style.fontFamily = e.target.value;
+      });
+
       document.body.addEventListener('click', (e) => {
+        if(hasDragged) {
+          hasDragged = false; 
+          return;
+        }
         if(editMode && !e.target.closest('.overlay') && !e.target.closest('#editToolbox') && !e.target.closest('#controls')) {
           closeToolbox();
         }
       });
 
-      // Layout modification buttons
       function mod(prop, amt) {
         if(!activeEl) return;
         let val = parseFloat(activeEl.style[prop]);
         activeEl.style[prop] = (val + amt) + (prop === 'fontSize' ? 'px' : '%');
       }
 
-      // Save HTML
-      function saveEdits() {
+      async function saveEdits() {
         closeToolbox();
         if(editMode) toggleEditMode();
+        
+        document.body.classList.remove('edit-mode');
         
         const docClone = document.documentElement.cloneNode(true);
         const htmlContent = "<!DOCTYPE html>\\n" + docClone.outerHTML;
         
-        const blob = new Blob([htmlContent], {type: 'text/html'});
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = document.title + ' (Edited).html';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        try {
+          if (window.showSaveFilePicker) {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: document.title + '.html',
+              types: [{ description: 'HTML Document', accept: { 'text/html': ['.html'] } }]
+            });
+            
+            const writable = await handle.createWritable();
+            await writable.write(htmlContent);
+            await writable.close();
+            
+            const saveBtn = document.getElementById('bt3');
+            const originalText = saveBtn.innerText;
+            saveBtn.innerText = '✅ Saved!';
+            saveBtn.style.background = '#34a853';
+            saveBtn.style.color = 'white';
+            
+            setTimeout(() => {
+              saveBtn.innerText = originalText;
+              saveBtn.style.background = '#fbbc05';
+              saveBtn.style.color = 'black';
+            }, 2000);
+            
+          } else {
+            const blob = new Blob([htmlContent], {type: 'text/html'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = document.title + '.html'; 
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+          }
+        } catch (err) {
+          console.log("Save cancelled.");
+        }
       }
     </script>
   </body></html>`;
