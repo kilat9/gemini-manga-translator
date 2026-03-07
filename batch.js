@@ -1,14 +1,13 @@
-
-
-// --- SMART PRE-FILL ---
-// Catches the data sent by background.js and fills the input boxes automatically
+// ==========================================
+// 1. SMART PRE-FILL & AUTO-DETECT
+// ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   let autoTrigger = false;
-
+  
   if (urlParams.has('base')) {
     document.getElementById('baseUrl').value = urlParams.get('base');
-    autoTrigger = true; // We got a URL, so we are clear to auto-detect!
+    autoTrigger = true; 
   }
   if (urlParams.has('ext')) {
     document.getElementById('ext').value = urlParams.get('ext');
@@ -17,66 +16,58 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('chapterName').value = urlParams.get('title');
   }
 
-  // If the base URL was successfully filled, automatically click the detect button
+  // Auto-click the detect button if we successfully grabbed a URL
   if (autoTrigger) {
-    document.getElementById('autoDetectBtn').click();
+    setTimeout(() => {
+      const detectBtn = document.getElementById('autoDetectBtn');
+      if (detectBtn) detectBtn.click();
+    }, 100); // Slight delay ensures the UI is fully loaded first
   }
 });
 
-// --- DYNAMIC PAGE DETECTOR ---
+// ==========================================
+// 2. API KEY MANAGEMENT
+// ==========================================
+document.addEventListener('DOMContentLoaded', async () => {
+  // Load the key if it already exists
+  const storedData = await chrome.storage.local.get('geminiApiKey');
+  if (storedData.geminiApiKey) {
+    document.getElementById('apiKeyInput').value = storedData.geminiApiKey;
+  }
+});
+
+// Save the key when the button is clicked
+document.getElementById('saveKeyBtn').addEventListener('click', async () => {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (key) {
+    await chrome.storage.local.set({ geminiApiKey: key });
+    const status = document.getElementById('keyStatus');
+    status.textContent = "✓ Saved!";
+    setTimeout(() => status.textContent = "", 3000);
+  } else {
+    alert("Please enter a valid API key.");
+  }
+});
+
 document.getElementById('autoDetectBtn').addEventListener('click', async () => {
   let baseUrl = document.getElementById('baseUrl').value.trim();
   const ext = document.getElementById('ext').value.trim();
-  const btn = document.getElementById('autoDetectBtn');
-  const input = document.getElementById('endPage'); // Updated to endPage
-
-  if (!baseUrl) {
-    alert("Please enter a Base Folder URL first!");
-    return;
-  }
+  if (!baseUrl) return alert("Base URL required!");
   if (!baseUrl.endsWith('/')) baseUrl += '/';
-
-  btn.disabled = true;
-  btn.innerText = "⏳ Detecting...";
-  input.value = "";
-
-  const imageExists = (url) => new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-    img.src = url;
+  
+  const check = (url) => new Promise(r => {
+    const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = url;
   });
 
-  let step = 10; let current = step;
-  let highestFound = 1; let maxCeiling = 100;
-
-  while (current <= maxCeiling) {
-    if (await imageExists(`${baseUrl}${current}${ext}`)) {
-      highestFound = current; current += step;
-    } else {
-      maxCeiling = current; break;
-    }
-  }
-
-  let low = highestFound; let high = maxCeiling - 1;
-  let exactMax = highestFound;
-
+  let low = 1, high = 200, max = 1;
   while (low <= high) {
     let mid = Math.floor((low + high) / 2);
-    if (await imageExists(`${baseUrl}${mid}${ext}`)) {
-      exactMax = mid; low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
+    if (await check(`${baseUrl}${mid}${ext}`)) { max = mid; low = mid + 1; }
+    else high = mid - 1;
   }
-
-  input.value = exactMax;
-  btn.innerText = "🔍 Auto-Detect";
-  btn.disabled = false;
+  document.getElementById('endPage').value = max;
 });
 
-// --- ROBUST BATCH TRANSLATOR ---
-// --- ROBUST BATCH TRANSLATOR ---
 document.getElementById('startBatchBtn').addEventListener('click', async () => {
   const folderName = document.getElementById('folderName').value.trim() || "Manga";
   const chapterName = document.getElementById('chapterName').value.trim() || "Untitled";
@@ -91,6 +82,11 @@ document.getElementById('startBatchBtn').addEventListener('click', async () => {
   const percentText = document.getElementById('percentText');
   const progressContainer = document.getElementById('progressContainer');
   const btn = document.getElementById('startBatchBtn');
+  const keyData = await chrome.storage.local.get('geminiApiKey');
+  if (!keyData.geminiApiKey) {
+    alert("⚠️ Please enter and save your Gemini API Key at the top before starting a batch!");
+    return;
+  }
 
   if (!baseUrl || !endPage || startPage > endPage) {
     alert("Please ensure valid Base URL and Page Range.");

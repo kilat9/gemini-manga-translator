@@ -1,5 +1,3 @@
-import { GEMINI_API_KEY } from './config.js';
-
 chrome.action.onClicked.addListener(async (tab) => {
   let params = "";
   
@@ -9,7 +7,7 @@ chrome.action.onClicked.addListener(async (tab) => {
       const results = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: () => {
-          // 1. Hunt for the manga image container (Works for Rawkuma and most standard themes)
+          // 1. Hunt for the manga image container
           const selectors = [
             '#readerarea img', 
             '.reading-content img', 
@@ -33,21 +31,21 @@ chrome.action.onClicked.addListener(async (tab) => {
 
           if (!imgNode) return null;
 
-          // 2. Bypass lazy-loading placeholders to get the real image link
+          // 2. Bypass lazy-loading placeholders
           const actualSrc = imgNode.getAttribute('data-src') || imgNode.getAttribute('data-lazy-src') || imgNode.src;
           
-          // 3. Split the URL (e.g., "https://site.com/01.jpg" -> Base: "https://site.com/", Ext: ".jpg")
+          // 3. Split the URL
           const match = actualSrc.match(/(.*\/)([^/]+?)(\.[a-zA-Z0-9]+)(?:\?.*)?$/);
           if (!match) return null;
           
-          // 4. Try to grab a clean chapter name from the tab title
+          // 4. Try to grab a clean chapter name
           let title = document.title.replace(/Read/i, '').split('-')[0].split('|')[0].trim();
 
           return { baseUrl: match[1], ext: match[3], title: title };
         }
       });
       
-      // If we found the data, format it into URL parameters
+      // Format URL parameters
       if (results && results[0] && results[0].result) {
         const data = results[0].result;
         params = `?base=${encodeURIComponent(data.baseUrl)}&ext=${encodeURIComponent(data.ext)}&title=${encodeURIComponent(data.title)}`;
@@ -57,7 +55,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     }
   }
   
-  // Open the batch page with the stolen data pre-loaded!
+  // Open the batch page
   chrome.tabs.create({
     url: chrome.runtime.getURL(`batch.html${params}`)
   });
@@ -77,10 +75,8 @@ async function processImageWithGemini(imageUrl) {
     const blob = await imageResponse.blob();
     
     // --- ON-THE-FLY COMPRESSION ENGINE ---
-    // 1. Load the image into memory
     const bitmap = await createImageBitmap(blob);
     
-    // 2. Calculate optimal dimensions (Cap at 1500px to keep text legible but file size tiny)
     const MAX_DIM = 1200;
     let width = bitmap.width;
     let height = bitmap.height;
@@ -95,15 +91,12 @@ async function processImageWithGemini(imageUrl) {
       }
     }
 
-    // 3. Draw to an invisible background canvas and compress to high-efficiency JPEG
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext('2d');
     ctx.drawImage(bitmap, 0, 0, width, height);
     
-    // Change the quality from 0.8 to 0.75
     const compressedBlob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 });
     
-    // 4. Convert the new, tiny file to Base64
     const base64data = await new Promise(r => {
       const reader = new FileReader();
       reader.onloadend = () => r(reader.result.split(',')[1]);
@@ -111,12 +104,24 @@ async function processImageWithGemini(imageUrl) {
     });
     // ------------------------------------
 
-    const apiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`, {
+    // Pull the user's API key directly from browser storage
+    const storageData = await chrome.storage.local.get('geminiApiKey');
+    const apiKey = storageData.geminiApiKey;
+
+    if (!apiKey) {
+      throw new Error("No API key found. Please save your key in the extension panel.");
+    }
+
+    // THE FIX: Properly separate the URL variable from the fetch command
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+    const apiResponse = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{
           parts: [
+            // THE FIX: Restored the fontStyle instructions so the Live Editor works perfectly
             { text: "Act as a professional Manga Typesetter. Translate ALL Japanese text to English.\n" +
               "CRITICAL INSTRUCTIONS:\n" +
               "1. ENGLISH ONLY: DO NOT output any Japanese characters.\n" +
@@ -141,7 +146,7 @@ async function processImageWithGemini(imageUrl) {
 
     rawText = rawText.replace(/```json/gi, ''); 
     rawText = rawText.replace(/```/g, '');      
-    rawText = rawText.trim();                   
+    rawText = rawText.trim();                  
 
     return { success: true, translationData: JSON.parse(rawText) };
 
